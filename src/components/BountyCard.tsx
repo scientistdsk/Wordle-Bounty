@@ -26,8 +26,8 @@ interface Bounty {
   name: string;
   prize: string;
   type: 'Simple' | 'Multistage' | 'Time-based' | 'Random words' | 'Limited trials';
-  prizeDistribution?: 'winner-take-all' | 'split-winners' | 'first-to-solve';
-  winnerCriteria?: 'time' | 'attempts' | 'words-correct';
+  prizeDistribution?: 'winner-take-all' | 'split-winners';
+  winnerCriteria?: 'time' | 'attempts' | 'words-correct' | 'first-to-solve';
   participants: number;
   endTime: Date;
   creator: string;
@@ -61,20 +61,19 @@ const typeColors = {
 
 const distributionIcons = {
   'winner-take-all': Award,
-  'split-winners': Share2,
-  'first-to-solve': Zap
+  'split-winners': Share2
 };
 
 const distributionLabels = {
   'winner-take-all': 'Winner Take All',
-  'split-winners': 'Split Winners',
-  'first-to-solve': 'First to Solve'
+  'split-winners': 'Split Winners'
 };
 
 const criteriaLabels = {
   'time': 'Fastest Time',
   'attempts': 'Fewest Attempts',
-  'words-correct': 'Most Words'
+  'words-correct': 'Most Words',
+  'first-to-solve': 'First to Solve'
 };
 
 export function BountyCard({ bounty, viewMode, isUserBounty = false, onJoinSuccess, onPlayBounty }: BountyCardProps) {

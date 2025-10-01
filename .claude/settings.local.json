@@ -15,7 +15,8 @@
       "Bash(netstat:*)",
       "Bash(findstr:*)",
       "Bash(taskkill:*)",
-      "Read(//c/Users/JTMax/Desktop/JOBS/Hackathon/Three/hedera examples/ReOwn Wallet/hedera-app/**)"
+      "Read(//c/Users/JTMax/Desktop/JOBS/Hackathon/Three/hedera examples/ReOwn Wallet/hedera-app/**)",
+      "Bash(del:*)"
     ],
     "deny": [],
     "ask": []

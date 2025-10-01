@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -9,6 +9,7 @@ import { Switch } from './ui/switch';
 import { Badge } from './ui/badge';
 import { Separator } from './ui/separator';
 import { Alert, AlertDescription } from './ui/alert';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 import { BountySuccessModal } from './BountySuccessModal';
 import { useWallet } from './WalletContext';
 import { validateWord } from '../utils/dictionary';
@@ -29,8 +30,8 @@ import {
 } from 'lucide-react';
 
 type BountyType = 'Simple' | 'Multistage' | 'Time-based' | 'Random words' | 'Limited trials';
-type PrizeDistribution = 'winner-take-all' | 'split-winners' | 'first-to-solve';
-type WinnerCriteria = 'time' | 'attempts' | 'words-correct';
+type PrizeDistribution = 'winner-take-all' | 'split-winners';
+type WinnerCriteria = 'time' | 'attempts' | 'words-correct' | 'first-to-solve';
 
 interface BountyForm {
   name: string;
@@ -86,6 +87,27 @@ export function CreateBountyPage() {
   const updateForm = (field: keyof BountyForm, value: any) => {
     setForm(prev => ({ ...prev, [field]: value }));
   };
+
+  // Tooltip content for Winner Criteria
+  const criteriaTooltips: Record<WinnerCriteria, string> = {
+    'attempts': 'Winner is the player who solves using the least number of guesses.',
+    'time': 'Winner is the player who completes the puzzle in the shortest time.',
+    'words-correct': 'Winner is the player who solves the most words in a multistage bounty.',
+    'first-to-solve': 'Winner is the first player to submit a correct solution. Always produces a single winner.'
+  };
+
+  // Tooltip content for Prize Distribution
+  const distributionTooltips: Record<PrizeDistribution, string> = {
+    'winner-take-all': 'Only one winner receives the entire prize (after platform fee).',
+    'split-winners': 'If multiple players tie on the winning criteria, they equally share the prize (after platform fee).'
+  };
+
+  // Auto-switch to Winner Take All when First to Solve is selected
+  useEffect(() => {
+    if (form.winnerCriteria === 'first-to-solve' && form.prizeDistribution === 'split-winners') {
+      updateForm('prizeDistribution', 'winner-take-all');
+    }
+  }, [form.winnerCriteria]);
 
   const validateWords = async () => {
     // Skip validation for Random words type
@@ -585,17 +607,40 @@ export function CreateBountyPage() {
       </div>
 
       <div>
-        <Label>Prize Distribution</Label>
+        <div className="flex items-center gap-2 mb-2">
+          <Label>Prize Distribution</Label>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs">
+                <p>{distributionTooltips[form.prizeDistribution]}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
         <Select value={form.prizeDistribution} onValueChange={(value) => updateForm('prizeDistribution', value as PrizeDistribution)}>
           <SelectTrigger>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="winner-take-all">Winner Take All</SelectItem>
-            <SelectItem value="split-winners">Split Among Winners</SelectItem>
-            <SelectItem value="first-to-solve">First to Solve Wins</SelectItem>
+            <SelectItem
+              value="split-winners"
+              disabled={form.winnerCriteria === 'first-to-solve'}
+            >
+              Split Among Winners
+              {form.winnerCriteria === 'first-to-solve' && ' (Disabled)'}
+            </SelectItem>
           </SelectContent>
         </Select>
+        {form.winnerCriteria === 'first-to-solve' && (
+          <p className="text-xs text-amber-600 mt-2 flex items-center gap-1">
+            <AlertCircle className="h-3 w-3" />
+            Split Among Winners is disabled because First to Solve always produces a single winner.
+          </p>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -612,15 +657,28 @@ export function CreateBountyPage() {
         </div>
 
         <div>
-          <Label>Winner Criteria</Label>
+          <div className="flex items-center gap-2 mb-2">
+            <Label>Winner Criteria</Label>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs">
+                  <p>{criteriaTooltips[form.winnerCriteria]}</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
           <Select value={form.winnerCriteria} onValueChange={(value) => updateForm('winnerCriteria', value as WinnerCriteria)}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="time">Fastest Time</SelectItem>
               <SelectItem value="attempts">Fewest Attempts</SelectItem>
+              <SelectItem value="time">Fastest Time</SelectItem>
               <SelectItem value="words-correct">Most Words Correct</SelectItem>
+              <SelectItem value="first-to-solve">First to Solve</SelectItem>
             </SelectContent>
           </Select>
         </div>

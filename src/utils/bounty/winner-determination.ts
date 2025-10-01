@@ -84,9 +84,13 @@ function getCompletedParticipants(participants: Participation[]): Participation[
  */
 function determineWinnerTakeAll(
   participants: Participation[],
-  criteria: 'time' | 'attempts' | 'words-correct',
+  criteria: 'time' | 'attempts' | 'words-correct' | 'first-to-solve',
   bountyType: string
 ): string[] {
+  // Handle first-to-solve separately
+  if (criteria === 'first-to-solve') {
+    return determineFirstToSolve(participants);
+  }
   const completed = getCompletedParticipants(participants);
 
   if (completed.length === 0) {
@@ -129,9 +133,13 @@ function determineWinnerTakeAll(
  */
 function determineSplitWinners(
   participants: Participation[],
-  criteria: 'time' | 'attempts' | 'words-correct',
+  criteria: 'time' | 'attempts' | 'words-correct' | 'first-to-solve',
   bountyType: string
 ): string[] {
+  // First-to-solve should never use split-winners, but handle it gracefully
+  if (criteria === 'first-to-solve') {
+    return determineFirstToSolve(participants); // Returns single winner
+  }
   // Same logic as Winner Take All, but designed to return multiple winners on ties
   return determineWinnerTakeAll(participants, criteria, bountyType);
 }
@@ -160,6 +168,10 @@ function determineFirstToSolve(participants: Participation[]): string[] {
 
 /**
  * Main function to determine winners based on bounty configuration
+ *
+ * NEW STRUCTURE (after refactor):
+ * - Winner Criteria (how to find best performer): time, attempts, words-correct, first-to-solve
+ * - Prize Distribution (how to split prize): winner-take-all, split-winners
  */
 export function determineWinners(
   bounty: Bounty,
@@ -168,25 +180,20 @@ export function determineWinners(
   let winners: string[] = [];
   let reason: string = '';
 
-  // Determine winners based on prize distribution type
-  switch (bounty.prize_distribution) {
-    case 'winner-take-all':
-      winners = determineWinnerTakeAll(participants, bounty.winner_criteria, bounty.bounty_type);
-      reason = `Winner Take All - Best performer by ${bounty.winner_criteria}`;
-      break;
+  // Step 1: Determine winner(s) based on criteria
+  // Step 2: Apply prize distribution logic
 
-    case 'split-winners':
-      winners = determineSplitWinners(participants, bounty.winner_criteria, bounty.bounty_type);
-      reason = `Split Winners - All tied for best ${bounty.winner_criteria}`;
-      break;
-
-    case 'first-to-solve':
-      winners = determineFirstToSolve(participants);
-      reason = 'First to Solve - Earliest completion timestamp';
-      break;
-
-    default:
-      reason = 'Unknown distribution type';
+  if (bounty.prize_distribution === 'winner-take-all') {
+    // Winner Take All: Only one winner (or first of tied winners)
+    const topPerformers = determineWinnerTakeAll(participants, bounty.winner_criteria, bounty.bounty_type);
+    winners = topPerformers.length > 0 ? [topPerformers[0]] : [];
+    reason = `Winner Take All - Best by ${bounty.winner_criteria}`;
+  } else if (bounty.prize_distribution === 'split-winners') {
+    // Split Winners: All tied top performers share prize
+    winners = determineSplitWinners(participants, bounty.winner_criteria, bounty.bounty_type);
+    reason = `Split Winners - All tied for best ${bounty.winner_criteria}`;
+  } else {
+    reason = 'Unknown distribution type';
   }
 
   // Calculate prize distribution
@@ -267,8 +274,8 @@ export function isBountyReadyForCompletion(
     return getCompletedParticipants(participants).length > 0;
   }
 
-  // For "first-to-solve", complete immediately when someone wins
-  if (bounty.prize_distribution === 'first-to-solve') {
+  // For "first-to-solve" criteria, complete immediately when someone wins
+  if (bounty.winner_criteria === 'first-to-solve') {
     return getCompletedParticipants(participants).length > 0;
   }
 
