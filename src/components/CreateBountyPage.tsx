@@ -164,6 +164,7 @@ export function CreateBountyPage() {
     let createdBountyData: any = null;
     let transactionHash: string | null = null;
     let contractAddress: string | null = null;
+    let tempBountyId: string | null = null; // Declare at top level so it's accessible later
 
     try {
       // For Random words type, fetch random words from dictionary
@@ -204,8 +205,8 @@ export function CreateBountyPage() {
         const escrowService = new EscrowService();
         await escrowService.initialize(signer);
 
-        // Generate a temporary bounty ID for the contract
-        const tempBountyId = `BNTY${Date.now().toString(36).toUpperCase()}`;
+        // Generate a bounty ID for the contract
+        tempBountyId = `BNTY${Date.now().toString(36).toUpperCase()}`;
         const solutionWord = finalWords[0];
 
         console.log('📤 Sending transaction to smart contract...');
@@ -253,7 +254,8 @@ export function CreateBountyPage() {
         duration_hours: parseInt(form.duration),
         status: 'active',
         is_public: form.isPublic,
-        requires_registration: form.requiresRegistration
+        requires_registration: form.requiresRegistration,
+        blockchain_bounty_id: prizeAmount > 0 ? tempBountyId : null // Store the blockchain ID if payment was made
       };
 
       createdBountyData = await createBounty(bountyData);
