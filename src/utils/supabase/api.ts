@@ -21,13 +21,14 @@ export interface Bounty {
   creator_id: string;
   bounty_type: 'Simple' | 'Multistage' | 'Time-based' | 'Random words' | 'Limited trials';
   prize_amount: number;
+  prize_distribution: 'winner-take-all' | 'split-winners';
   prize_currency: string;
   words: string[];
   hints: string[];
   max_participants?: number;
   max_attempts_per_user?: number;
   time_limit_seconds?: number;
-  winner_criteria: 'time' | 'attempts' | 'words-correct';
+  winner_criteria: 'time' | 'attempts' | 'words-correct' | 'first-to-solve';
   start_time: string;
   end_time?: string;
   duration_hours?: number;
