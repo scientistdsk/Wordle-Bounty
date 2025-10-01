@@ -150,8 +150,8 @@ export class EscrowService {
     // Convert solution to hash
     const solutionHash = keccak256(toUtf8Bytes(solution));
 
-    // Convert bountyId to bytes32
-    const bountyIdBytes32 = encodeBytes32String(bountyId);
+    // Convert bountyId to bytes32 (hash UUID to fit)
+    const bountyIdBytes32 = keccak256(toUtf8Bytes(bountyId));
 
     // Calculate deadline (current time + duration in seconds)
     const deadline = Math.floor(Date.now() / 1000) + (durationHours * 3600);
@@ -177,7 +177,7 @@ export class EscrowService {
   async joinBounty(bountyId: string): Promise<TransactionResult> {
     try {
       const contract = this.ensureInitialized();
-      const bountyIdBytes32 = encodeBytes32String(bountyId);
+      const bountyIdBytes32 = keccak256(toUtf8Bytes(bountyId));
 
       const tx = await contract.joinBounty(bountyIdBytes32);
       const receipt = await tx.wait();
@@ -202,7 +202,8 @@ export class EscrowService {
   async completeBounty(params: CompleteBountyParams): Promise<TransactionResult> {
     try {
       const contract = this.ensureInitialized();
-      const bountyIdBytes32 = encodeBytes32String(params.bountyId);
+      // Hash UUID to fit in bytes32 (UUIDs are 36 chars, too long for encodeBytes32String)
+      const bountyIdBytes32 = keccak256(toUtf8Bytes(params.bountyId));
 
       const tx = await contract.completeBounty(
         bountyIdBytes32,
@@ -231,7 +232,8 @@ export class EscrowService {
   async completeBountyMultiWinner(params: CompleteBountyMultiWinnerParams): Promise<TransactionResult> {
     try {
       const contract = this.ensureInitialized();
-      const bountyIdBytes32 = encodeBytes32String(params.bountyId);
+      // Hash UUID to fit in bytes32 (UUIDs are 36 chars, too long for encodeBytes32String)
+      const bountyIdBytes32 = keccak256(toUtf8Bytes(params.bountyId));
 
       const tx = await contract.completeBountyMultiWinner(
         bountyIdBytes32,
@@ -260,7 +262,7 @@ export class EscrowService {
   async cancelBounty(bountyId: string): Promise<TransactionResult> {
     try {
       const contract = this.ensureInitialized();
-      const bountyIdBytes32 = encodeBytes32String(bountyId);
+      const bountyIdBytes32 = keccak256(toUtf8Bytes(bountyId));
 
       const tx = await contract.cancelBounty(bountyIdBytes32);
       const receipt = await tx.wait();
@@ -285,7 +287,7 @@ export class EscrowService {
   async claimRefund(bountyId: string): Promise<TransactionResult> {
     try {
       const contract = this.ensureInitialized();
-      const bountyIdBytes32 = encodeBytes32String(bountyId);
+      const bountyIdBytes32 = keccak256(toUtf8Bytes(bountyId));
 
       const tx = await contract.claimExpiredBountyRefund(bountyIdBytes32);
       const receipt = await tx.wait();
@@ -310,7 +312,7 @@ export class EscrowService {
   async getBountyInfo(bountyId: string): Promise<BountyInfo | null> {
     try {
       const contract = this.ensureInitialized();
-      const bountyIdBytes32 = encodeBytes32String(bountyId);
+      const bountyIdBytes32 = keccak256(toUtf8Bytes(bountyId));
 
       const bounty = await contract.getBounty(bountyIdBytes32);
 
@@ -339,7 +341,7 @@ export class EscrowService {
   async isParticipant(bountyId: string, address: string): Promise<boolean> {
     try {
       const contract = this.ensureInitialized();
-      const bountyIdBytes32 = encodeBytes32String(bountyId);
+      const bountyIdBytes32 = keccak256(toUtf8Bytes(bountyId));
 
       return await contract.isParticipant(bountyIdBytes32, address);
     } catch (error: any) {
@@ -354,7 +356,7 @@ export class EscrowService {
   async getBountyParticipants(bountyId: string): Promise<string[]> {
     try {
       const contract = this.ensureInitialized();
-      const bountyIdBytes32 = encodeBytes32String(bountyId);
+      const bountyIdBytes32 = keccak256(toUtf8Bytes(bountyId));
 
       return await contract.getBountyParticipants(bountyIdBytes32);
     } catch (error: any) {

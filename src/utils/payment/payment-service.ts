@@ -17,7 +17,8 @@ export class PaymentService {
    * Initialize with wallet provider
    */
   async initialize(provider: BrowserProvider): Promise<void> {
-    await this.escrowService.initialize(provider);
+    const signer = await provider.getSigner();
+    await this.escrowService.initialize(signer);
   }
 
   /**

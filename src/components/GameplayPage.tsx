@@ -8,7 +8,7 @@ import { validateWord } from '../utils/dictionary';
 import { useBounty, useSubmitAttempt } from '../utils/supabase/hooks';
 import { validateWordInDictionary, incrementWordUsage } from '../utils/supabase/api';
 import { useWallet } from './WalletContext';
-import { useCompleteBounty } from '../utils/payment/payment-hooks';
+import { useCompleteBounty, useJoinBounty } from '../utils/payment/payment-hooks';
 import {
   Info,
   Trophy,
@@ -48,6 +48,7 @@ export function GameplayPage({ bountyId, onBackToBountyHunt }: GameplayPageProps
   const { data: bountyData, loading: bountyLoading, error: bountyError } = useBounty(bountyId || '', walletAddress || undefined);
   const { submitAttempt, loading: isSubmitting } = useSubmitAttempt();
   const { completeBounty, loading: isCompletingBounty } = useCompleteBounty();
+  const { joinBounty, loading: isJoiningBounty } = useJoinBounty();
 
   // Initialize word index based on participation data or start at 0
   const initialWordIndex = bountyData?.participation?.current_word_index || 0;
@@ -77,6 +78,29 @@ export function GameplayPage({ bountyId, onBackToBountyHunt }: GameplayPageProps
   const [wordErrorMessage, setWordErrorMessage] = useState('');
   const [showCompletionModal, setShowCompletionModal] = useState(false);
   const [isWinner, setIsWinner] = useState(false);
+  const [hasJoinedBlockchain, setHasJoinedBlockchain] = useState(false);
+
+  // Auto-join bounty on blockchain when page loads (if it has a blockchain_bounty_id)
+  useEffect(() => {
+    const autoJoinBounty = async () => {
+      if (!bountyData?.blockchain_bounty_id || !bountyId || hasJoinedBlockchain) return;
+
+      console.log('Auto-joining bounty on blockchain:', bountyData.blockchain_bounty_id);
+      try {
+        const result = await joinBounty(bountyData.blockchain_bounty_id);
+        if (result.success) {
+          console.log('Successfully joined bounty on blockchain');
+          setHasJoinedBlockchain(true);
+        } else {
+          console.warn('Failed to join bounty on blockchain:', result.error);
+        }
+      } catch (error) {
+        console.error('Error joining bounty:', error);
+      }
+    };
+
+    autoJoinBounty();
+  }, [bountyData?.blockchain_bounty_id, bountyId, hasJoinedBlockchain, joinBounty]);
 
   // Timer for elapsed time and time-based bounties
   useEffect(() => {
@@ -227,9 +251,21 @@ export function GameplayPage({ bountyId, onBackToBountyHunt }: GameplayPageProps
   const handleBountyCompletion = async () => {
     if (!bountyId || !walletAddress) return;
 
+    // Use blockchain_bounty_id if available, otherwise skip payment (free bounty)
+    const blockchainBountyId = bountyData?.blockchain_bounty_id;
+
+    if (!blockchainBountyId) {
+      console.log('No blockchain bounty ID - this is a free bounty, skipping payment');
+      return;
+    }
+
     try {
       console.log('Processing bounty completion and prize distribution...');
-      const result = await completeBounty(bountyId, walletAddress);
+      const result = await completeBounty({
+        bountyId: blockchainBountyId, // Use the blockchain ID, not the Supabase UUID
+        winnerAddress: walletAddress,
+        solution: currentWord
+      });
 
       if (result.success) {
         console.log('Prize distributed successfully:', result.transactionHash);

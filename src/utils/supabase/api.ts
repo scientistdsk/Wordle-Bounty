@@ -39,6 +39,7 @@ export interface Bounty {
   completion_count: number;
   created_at: string;
   updated_at: string;
+  blockchain_bounty_id?: string; // The bountyId used on the smart contract
 }
 
 export interface BountyWithCreator extends Bounty {
@@ -231,7 +232,8 @@ export async function createBounty(bountyData: any): Promise<Bounty> {
       duration_hours: bountyData.duration_hours || null,
       status: bountyData.status || 'active',
       is_public: bountyData.is_public !== false,
-      requires_registration: bountyData.requires_registration || false
+      requires_registration: bountyData.requires_registration || false,
+      blockchain_bounty_id: bountyData.blockchain_bounty_id || null
     }
   });
 
